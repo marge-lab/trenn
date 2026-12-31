@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trenn</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Trenn">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#161214);--ink:light-dark(#1f1519,#f7f1f3);--soft:light-dark(#6b5a61,#bfaeb5);--line:light-dark(#e4d9dd,#43363c);--main:#ad4676;--link:light-dark(#a03a69,#f2a5c6);--done:light-dark(#ffe37a,#564600);--yellow:#ffd021}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+.wrap{max-width:1100px;margin:auto;padding-inline:max(16px,4vw)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--main);color:#fff;padding-block:10px}
+header .wrap{display:grid;grid-template-columns:minmax(0,1fr) 116px;column-gap:12px;align-items:center}
+h1{font-size:24px}
+#msg{margin:2px 0 0;font-size:14px;line-height:1.3}
+.bar{display:flex;align-items:center;justify-content:center;gap:3px;height:46px;position:relative;grid-column:2;grid-row:1/3}
+.bar::before{content:"";position:absolute;inset:50% 0 auto;height:4px;margin-top:-2px;border-radius:2px;background:#ecc6d6}
+.plate{position:relative;flex:0 1 14px;border-radius:4px;background:#64203f;overflow:hidden;border:1.5px solid #fff}
+.plate i{position:absolute;inset:auto 0 0;background:var(--yellow);transition:height .25s}
+</style>
+<header><div class="wrap">
+<h1>Minu treeningkava</h1>
+<p id="msg" role="status">Laen sinu andmeid…</p>
+<div class="bar" id="bar" aria-hidden="true"></div>
+</div></header>
+
+<style>
+#warm{padding-top:22px}
+#kinds{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#kinds button{flex:1 1 auto;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:none;font-weight:500}
+#kinds [aria-pressed=true]{background:var(--done);border-color:var(--soft)}
+#track{position:relative;height:12px;border-radius:6px;background:var(--line);margin-top:14px;overflow:hidden}
+#fill{position:absolute;inset:0 auto 0 0;width:0;background:var(--yellow)}
+#go{display:flex;align-items:center;gap:8px;margin-top:12px}
+#w-time{font-size:29px;margin-right:auto;flex:none}
+#w-go{order:2;flex:none;width:134px;min-height:48px;border:0;border-radius:12px;background:var(--main);color:#fff;font-weight:600;padding:0}
+#w-done{font-weight:600;margin-left:8px}
+#w-reset{margin-left:auto}
+#remind{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding:10px 10px 10px 14px;border-radius:12px;background:var(--yellow);color:#1f1519}
+#remind b{flex:1;font-size:18px;line-height:1.2}
+#w-again{flex:none;min-height:44px;padding:0 12px;border:2px solid #1f1519;border-radius:10px;background:none;font-weight:600}
+#w-ok{flex:none;min-height:44px;padding:0 14px;border:0;border-radius:10px;background:#1f1519;color:#fff;font-weight:600}
+</style>
+<section class="wrap" id="warm">
+<h2>Warm-up</h2>
+<p class="set">Siht: 10 minutit</p>
+<div id="kinds" role="group" aria-label="Warm-upi viis"></div>
+<div id="track" aria-hidden="true"><div id="fill"></div></div>
+<div id="go"><div class="num" id="w-time">0:00</div><button id="w-go">Alusta</button><span id="w-done" hidden>Warm-up tehtud</span><button class="txt" id="w-reset" hidden>Nulli</button></div>
+<div id="remind" role="status" hidden><b>Kas kell käib?</b><button id="w-again">Käivita</button><button id="w-ok">Jah, käib</button></div>
+</section>
+
+<style>
+.when{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) minmax(0,1fr);gap:10px}
+.when label{display:block;font-weight:600}
+.when input:disabled{opacity:.45}
+.when input::-webkit-date-and-time-value{margin:0;text-align:left}
+@supports (-webkit-touch-callout:none){.when input{display:flex!important;align-items:center}}
+.when input{display:block;width:100%;height:48px;margin-top:4px;padding:0 8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);-webkit-appearance:none;appearance:none;text-align:left}
+#time{padding-top:20px}
+#dur{margin:8px 0 0;color:var(--soft)}
+</style>
+<section class="wrap" id="time">
+<div class="when">
+<label>Kuupäev<input type="date" id="w-date"></label>
+<label>Algus<input type="time" id="w-start"></label>
+<label>Lõpp<input type="time" id="w-end"></label>
+</div>
+<p id="dur"></p>
+</section>
+
+<style>
+#list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));column-gap:48px}
+#list{align-items:start}
+article{padding-top:6px}
+article h2{margin:0 calc(-1*max(16px,4vw));font-size:22px}
+.fold{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px max(16px,4vw);border:0;text-align:left;font:inherit;line-height:1.1;color:#1f1519}
+article .fold{background:#f0c9da}
+.fold b{flex:1;font-weight:inherit}
+.fold span{font:500 15px Barlow,system-ui,sans-serif;flex:none}
+.fold::after{content:"";flex:none;width:9px;height:9px;margin:0 3px;border:solid #1f1519;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+.fold[aria-expanded=true]::after{transform:translateY(3px) rotate(225deg)}
+.fold:focus-visible{outline-offset:-3px}
+.body{padding-block:10px 14px}
+.set{margin:4px 0 0;color:var(--soft)}
+.prev{margin:4px 0 0;color:var(--link);font-weight:500}
+.kg{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
+.kg b{font-weight:600}
+.step{display:flex;align-items:center;gap:4px;flex:none}
+.step button{width:44px;height:44px;border:1px solid var(--line);border-radius:10px;background:none;font-size:22px;line-height:1}
+.step input{width:62px;height:44px;border:0;background:none;text-align:center;font:700 26px "Barlow Condensed","Arial Narrow",sans-serif}
+.step span{width:44px;color:var(--soft)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px;border-radius:12px}
+.row.on{background:var(--done)}
+.row .step input{width:52px}.row .step span{width:54px}.on .step button{border-color:var(--soft)}
+.tick{flex:1;display:flex;align-items:center;gap:12px;min-height:52px;padding:0 0 0 10px;border:0;background:none;text-align:left;font-weight:500}
+.tick i{flex:none;width:28px;height:28px;border:2px solid var(--soft);border-radius:8px;display:grid;place-items:center}
+.on .tick i{background:var(--main);border-color:var(--main)}
+.on .tick i::after{content:"";width:7px;height:13px;border:solid #fff;border-width:0 3px 3px 0;transform:translateY(-2px) rotate(45deg)}
+.fix{width:140px;color:var(--soft);padding-left:8px}
+@media(min-width:760px){article h2{margin-inline:0}article .fold{padding-inline:14px;border-radius:8px}}
+</style>
+<style>
+#plans{margin-top:20px}
+#plans>h2{font-size:22px;margin-top:6px}
+#plans>h2 .fold{padding-inline:max(16px,4vw,calc((100% - 1100px)/2 + 4vw))}
+.tag{display:inline-block;padding:1px 9px;border-radius:6px;color:#1f1519;font-weight:600}
+</style>
+<div id="plans"><main class="wrap" id="list" hidden></main></div>
+
+<style>
+#hband{margin-top:20px;padding-block:8px;background:#4fd07f;color:#1f1519}
+#hband h2{font-size:22px}
+#hist{padding-block:4px 12px}
+#hist li:first-child{border-top:0}
+#hist ul{list-style:none;margin:0;padding:0}
+#hist li{border-top:1px solid var(--line)}
+#hist summary{display:flex;align-items:center;gap:12px;min-height:64px;padding-block:8px;cursor:pointer;list-style:none}
+#hist summary::-webkit-details-marker{display:none}
+#hist summary div{flex:1}
+#hist summary::after{content:"";flex:none;width:9px;height:9px;margin-right:8px;border:solid var(--link);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+#hist [open] summary::after{transform:translateY(3px) rotate(225deg)}
+#hist .more{padding-bottom:12px}
+#hist .acts{display:flex;gap:16px;margin-top:4px}
+#hist .acts .txt{padding:0}
+#none{padding-top:14px}
+#hist p{margin:2px 0;color:var(--soft)}
+.txt{border:0;background:none;color:var(--link);font-weight:600;min-height:44px;padding:0 6px;flex:none}
+#dock{position:fixed;inset:auto 0 0;background:var(--main);color:#fff;padding-block:10px calc(10px + env(safe-area-inset-bottom,0px))}
+#dock .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#dock .num{font-size:24px}
+#rest{font-size:15px}
+#end{width:134px;min-height:48px;padding:0;border:0;border-radius:12px;background:var(--yellow);color:#1f1519;font-weight:600;flex:none}
+#end:disabled{background:#c4709a;color:#fff;cursor:default}
+#toast{position:fixed;left:16px;right:16px;bottom:92px;max-width:440px;margin:auto;background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 8px 6px 16px;display:flex;align-items:center;justify-content:space-between}
+#toast button{border:0;background:none;color:inherit;font-weight:600;text-decoration:underline;min-height:44px;padding:0 10px}
+</style>
+<div id="hband"><h2 class="wrap">Tehtud trennid</h2></div>
+<section class="wrap" id="hist">
+<p id="none">Siia ilmuvad trennid, mille oled lõpetanud.</p>
+<ul id="log"></ul>
+<button class="txt" id="clear" style="padding-left:0">Tühjenda tänased linnukesed</button>
+</section>
+<style>
+#data{padding-block:0 150px}
+#data summary{min-height:48px;display:flex;align-items:center;color:var(--link);font-weight:600;cursor:pointer}
+#data textarea{display:block;width:100%;height:120px;margin:8px 0;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:16px/1.3 system-ui,sans-serif}
+#data p{margin:6px 0;color:var(--soft)}
+#data button{min-height:48px;padding:0 18px;border:0;border-radius:12px;background:var(--main);color:#fff;font-weight:600}
+#data #b-copy{background:none;border:1px solid var(--main);color:var(--link)}
+.empty #warm,.empty #time,.empty #plans,.empty #hband,.empty #hist,.empty #dock,.empty .bar,.empty #b-copy{display:none}
+.empty #data{padding-top:20px}
+.empty header .wrap{display:block}
+</style>
+<section class="wrap" id="data"><details id="b-box"><summary>Kava lisamine ja varukoopia</summary>
+<p>Kleebi siia kava kood. Kõik jääb ainult sellesse telefoni.</p>
+<textarea id="b-text" aria-label="Kava kood" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+<button id="b-add">Lisa kava</button> <button id="b-copy">Kopeeri varukoopia</button>
+<p id="b-msg" role="status"></p></details></section>
+<div id="toast" role="status" hidden><span></span><button id="undo">Võta tagasi</button></div>
+<div id="dock"><div class="wrap"><div><div class="num" id="count"></div><div id="rest">Alusta warm-upist</div></div><button id="end" disabled>Lõpeta trenn</button></div></div>
+
+<script>
+{
+// Kavasid koodis ei ole: need on ainult selles telefonis.
+const KEY='trenn-v1',CMD='shortcuts://run-shortcut?name='+encodeURIComponent('Start Any Workout on Watch');
+let old={};try{old=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
+const PLANS=Array.isArray(old.plans)?old.plans:[];
+const ALL=PLANS.flatMap(k=>k.ex);let PLAN=[];
+const $=i=>document.getElementById(i);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const fmt=n=>String(n).replace('.',',');
+const clone=o=>JSON.parse(JSON.stringify(o));
+const fill=c=>{for(const p of ALL){c.w[p.id]??={wu:p.wu||0,kg:p.kg};c.r[p.id]??=[0,0,0].fill(Math.max(10,p.lo));c.d[p.id]??=[0,0,0,0]}return c};
+// Varem salvestatud vaikimisi 8 kordust -> 10, märgitud seeriaid ei muudeta.
+const up=c=>{if(!c.v){for(const id in c.r||{})c.r[id]=c.r[id].map((n,i)=>n===8&&!(c.d&&c.d[id]&&c.d[id][i+1])?10:n);c.v=2}return c};
+const fresh=()=>fill({v:2,plan:PLANS[0]?.id||'',t:0,last:0,date:'',start:'',end:'',wm:{k:[],s:0,e:0},w:{},r:{},d:{}});
+const box={cur:fresh(),plans:[],pend:[],open:false,exo:[]};
+Object.assign(box,old);
+box.cur=fill(Object.assign(fresh(),up(box.cur)));
+let editing='',opened=new Set(),ready=false;
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(box));return true}catch{return false}};
+const note=t=>$('msg').textContent=t;
+const p2=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const hm=d=>p2(d.getHours())+':'+p2(d.getMinutes());
+const mins=(a,b)=>{const m=x=>x.split(':')[0]*60+ +x.split(':')[1];return(m(b)-m(a)+1440)%1440};
+const span=m=>(m>=60?Math.floor(m/60)+' h ':'')+m%60+' min';
+const stamp=(d,e)=>new Date(d+'T'+(e||'12:00')).getTime();
+const today=()=>new Date().toLocaleDateString('et-EE',{weekday:'long',day:'numeric',month:'long'});
+
+const save=()=>{box.cur.t=Date.now();if(!keep())note('Salvestamine ei õnnestunud!');paint()};
+const sessions=()=>[...box.pend].sort((a,b)=>b.t-a.t);
+const sets=p=>p.wu?[0,1,2,3]:[1,2,3];
+
+let ui={},shown='';
+function stepper(id,label,get,set,st){
+ const d=el('div','step'),i=el('input'),m=el('button','','−'),p=el('button','','+');
+ i.id=id;i.inputMode='decimal';i.autocomplete='off';i.setAttribute('aria-label',label);
+ m.setAttribute('aria-label',label+': vähenda');p.setAttribute('aria-label',label+': suurenda');
+ const go=v=>{if(!ready)return;if(Number.isFinite(v)&&v>=0&&v<=500)set(Math.round(v*100)/100);save()};
+ m.onclick=()=>go(Math.max(0,get()-st));p.onclick=()=>go(get()+st);
+ i.onfocus=()=>i.select();i.onchange=()=>go(i.value.trim()?parseFloat(i.value.replace(',','.')):NaN);
+ i.onkeydown=e=>{if(e.key==='Enter')i.blur()};
+ d.append(m,i,p);d.paint=()=>{i.value=fmt(get())};return d;
+}
+const fold=(name,info)=>{const b=el('button','fold');b.append(el('b','',name),b.info=el('span','',info));return b};
+const heads={};
+for(const k of PLANS){
+ const h=el('h2'),b=heads[k.id]=fold(k.name,k.ex.length+' harjutust');b.style.background=k.color;b.id='plan-'+k.id;
+ b.onclick=()=>{if(!ready)return;if(shown===k.id){box.open=!box.open;keep();paint()}else{box.open=true;box.cur.plan=k.id;save()}};
+ h.append(b);$('plans').append(h);
+}
+function build(){
+ const k=PLANS.find(x=>x.id===box.cur.plan)||PLANS[0];
+ if(shown===k.id)return;
+ shown=k.id;PLAN=k.ex;ui={};$('list').replaceChildren();$('bar').replaceChildren();
+ heads[k.id].parentNode.after($('list'));
+for(const p of PLAN){
+ const art=el('article'),h=el('h2'),a=el('div','body'),u=ui[p.id]={rows:{},st:[],body:a,head:fold(p.n,'')};
+ u.head.id=p.id+'-open';u.head.onclick=()=>{if(!ready)return;box.exo=box.exo.includes(p.id)?box.exo.filter(x=>x!==p.id):[...box.exo,p.id];keep();paint()};
+ h.append(u.head);art.append(h,a);
+if(p.s)a.append(el('p','set',p.s));
+ a.append(u.prev=el('p','prev'));
+ for(const k of p.wu?['wu','kg']:['kg']){
+  const r=el('div','kg'),t=k==='wu'?'Warm-up':'Tööraskus',s=stepper(p.id+'-'+k,p.n+', '+t+' kg',()=>box.cur.w[p.id][k],v=>box.cur.w[p.id][k]=v,p.st);
+  s.append(el('span','','kg'));r.append(el('b','',t),s);a.append(r);u.st.push(s);
+ }
+ for(const n of sets(p)){
+  const r=el('div','row'),b=el('button','tick');b.append(el('i'),el('span','',n?n+'. seeria':'Warm-up'));
+  b.id=p.id+'-t'+n;
+  b.onclick=()=>{if(!ready)return;const d=box.cur.d[p.id];d[n]=d[n]?0:1;if(d[n]){const w=new Date();box.cur.last=+w;stopWarm();if(!box.cur.start){box.cur.start=hm(w);box.cur.end=''}if(!box.cur.date)box.cur.date=ymd(w)}save()};
+  r.append(b);
+  if(n){const s=stepper(p.id+'-r'+n,p.n+', '+n+'. seeria kordused',()=>box.cur.r[p.id][n-1],v=>box.cur.r[p.id][n-1]=Math.round(v),1);s.append(el('span','','korda'));r.append(s);u.st.push(s)}
+  else r.append(el('span','fix','6 korda'));
+  a.append(r);u.rows[n]=[r,b];
+ }
+ u.goal=el('p','set','Siht: 3 × '+p.lo+'–'+p.hi+' kordust');a.insertBefore(u.goal,u.prev);
+ $('list').append(art);
+}
+PLAN.forEach((p,i)=>{const m=(PLAN.length-1)/2,d=el('div','plate');d.style.height=44-(m?Math.abs(i-m)/m*18:0)+'px';d.append(ui[p.id].plate=el('i'));$('bar').append(d)});
+}
+
+function paint(){
+ build();
+ const all=sessions();let done=0,total=0;
+ for(const p of PLAN){
+  const u=ui[p.id],d=box.cur.d[p.id],ns=sets(p),k=ns.filter(n=>d[n]).length;
+  done+=k;total+=ns.length;u.plate.style.height=k/ns.length*100+'%';
+  for(const n of ns){u.rows[n][0].classList.toggle('on',!!d[n]);u.rows[n][1].setAttribute('aria-pressed',!!d[n])}
+  const o=box.exo.includes(p.id);u.body.hidden=!o;u.head.setAttribute('aria-expanded',o);u.head.info.textContent=k===ns.length?'Tehtud':k+' / '+ns.length;
+  u.st.forEach(s=>s.paint());
+  const l=all.map(s=>s.ex&&s.ex[p.id]).find(x=>x&&Array.isArray(x.reps)&&x.reps.length);
+  u.prev.hidden=!l;
+  if(l){const full=l.reps.length===3&&l.reps.every(r=>r>=p.hi)&&box.cur.w[p.id].kg<=l.kg;
+   u.prev.textContent='Eelmine kord '+fmt(l.kg)+' kg: '+l.reps.join(', ')+' korda'+(full?'. Kõik seeriad tulid täis, võid raskust veidi tõsta.':'')}
+ }
+ $('list').hidden=!box.open;for(const id in heads)heads[id].setAttribute('aria-expanded',box.open&&id===shown);
+ $('count').textContent=done+' / '+total+' seeriat';$('end').disabled=!ready||!(box.cur.wm.s||ALL.some(p=>box.cur.d[p.id].some(Boolean)));rest(done);
+ clock();
+ $('none').hidden=!!all.length;
+ if(editing&&$('e-date'))return;
+ $('log').replaceChildren(...all.map(s=>{
+  const li=el('li'),box2=el('details'),sum=el('summary'),h=el('div'),d=el('div','more'),x=el('button','txt','Kustuta');
+  const plan=PLANS.find(x=>x.id===(s.plan||'k1'))||PLANS[0],tag=el('span','tag',plan.name),info=el('p','',s.start&&s.end?span(mins(s.start,s.end))+' ':'');
+  tag.style.background=plan.color;info.append(tag);
+  h.append(el('b','',new Date(s.t).toLocaleDateString('et-EE',{weekday:'short',day:'numeric',month:'long',year:'numeric'})),info);
+  sum.append(h);box2.append(sum,d);li.append(box2);
+  box2.open=opened.has(s.id)||editing===s.id;
+  box2.ontoggle=()=>{box2.open?opened.add(s.id):opened.delete(s.id)};
+  if(s.start&&s.end)d.append(el('p','','Kell '+s.start+'–'+s.end));
+  if(editing===s.id){
+   const w=el('div','when'),f={};
+   for(const [k,t,y,v] of [['date','Kuupäev','date',s.date||ymd(new Date(s.t))],['start','Algus','time',s.start||''],['end','Lõpp','time',s.end||'']]){
+    const l=el('label','',t),i=f[k]=el('input');i.type=y;i.id='e-'+k;i.value=v;l.append(i);w.append(l)}
+   const ok=el('button','txt','Salvesta'),no=el('button','txt','Loobu');
+   ok.onclick=()=>{const n=clone(s);if(f.date.value)n.date=f.date.value;else n.date=ymd(new Date(s.t));n.start=f.start.value;n.end=f.end.value;n.t=stamp(n.date,n.end);
+    box.pend=[...box.pend.filter(y=>y.id!==s.id),n];editing='';keep();$('log').replaceChildren();paint()};
+   no.onclick=()=>{editing='';$('log').replaceChildren();paint()};
+   d.append(w,ok,no);return li}
+  if(s.wm)d.append(el('p','','Warm-up: '+ms(s.wm.ms)+(Array.isArray(s.wm.k)&&s.wm.k.length?' ('+s.wm.k.join(', ').toLowerCase()+')':'')));
+  for(const p of ALL){const e=s.ex&&s.ex[p.id];if(e&&Array.isArray(e.reps)&&e.reps.length)d.append(el('p','',p.n+': '+fmt(e.kg)+' kg × '+e.reps.join(', ')))}
+  x.onclick=()=>{if(!ready)return;box.pend=box.pend.filter(y=>y.id!==s.id);keep();paint();
+   toast('Trenn kustutatud',()=>{box.pend.push(s);keep();paint()})};
+  const m=el('button','txt','Muuda aega'),g=el('div','acts');
+  m.onclick=()=>{if(!ready||editing)return;editing=s.id;paint()};
+  g.append(m,x);d.append(g);return li}));
+}
+const KINDS=['Kõnd lindil','Ellips','Sõudmine'];
+const ms=t=>{const x=Math.max(0,Math.floor(t/1000));return Math.floor(x/60)+':'+p2(x%60)};
+const stopWarm=()=>{const m=box.cur.wm;if(m.s&&!m.e)m.e=Date.now()};
+$('kinds').append(...KINDS.map(k=>{const b=el('button','',k);b.onclick=()=>{if(!ready)return;const m=box.cur.wm;m.k=m.k.includes(k)?m.k.filter(x=>x!==k):[...m.k,k];save()};return b}));
+$('w-go').onclick=()=>{
+ if(!ready)return;const c=box.cur,m=c.wm,w=new Date();
+ if(m.s)m.e=+w;else{m.s=+w;m.e=0;c.end='';if(!c.start)c.start=hm(w);if(!c.date)c.date=ymd(w);c.watch=false}
+ save();if(!m.e)location.href=CMD};
+$('w-again').onclick=()=>{location.href=CMD};
+$('w-ok').onclick=()=>{if(!ready)return;box.cur.watch=true;save()};
+$('w-reset').onclick=()=>{
+ if(!ready)return;const o=clone(box.cur),c=box.cur;
+ if(!ALL.some(p=>c.d[p.id].some(Boolean))&&c.start===hm(new Date(c.wm.s))){c.start=c.date='';c.watch=false}
+ c.wm.s=c.wm.e=0;save();toast('Warm-up nullitud',()=>{box.cur=o;save()})};
+function warm(){
+ $('remind').hidden=!ready||!box.cur.start||!!box.cur.watch;
+ const m=box.cur.wm,t=m.s?(m.e||Date.now())-m.s:0;
+ [...$('kinds').children].forEach((b,i)=>b.setAttribute('aria-pressed',m.k.includes(KINDS[i])));
+ $('w-time').textContent=ms(t);$('fill').style.width=Math.min(100,t/6000)+'%';
+ $('w-go').hidden=!!m.e;$('w-go').textContent=m.s?'Lõpeta':'Alusta';$('w-go').setAttribute('aria-label',m.s?'Lõpeta warm-up':'Alusta warm-upi');
+ $('w-done').hidden=!m.e;$('w-reset').hidden=!m.s;
+}
+let day=today();
+function clock(){
+ const now=today();if(now!==day){if($('msg').textContent===day)note(now);day=now}
+ // Lõppu ei saa olla enne algust (iPhone täidab tühja kellaaja puudutusel ise).
+ if(!box.cur.start)box.cur.end='';
+ $('w-end').disabled=!box.cur.start;
+ warm();
+ const c=box.cur,put=(i,v)=>{if(document.activeElement!==$(i)&&$(i).value!==v)$(i).value=v};
+ put('w-date',c.date||ymd(new Date()));put('w-start',c.start||'');put('w-end',c.end||'');
+ $('dur').textContent=!c.start?'Algus läheb kirja, kui alustad warm-upi, lõpp siis, kui vajutad „Lõpeta trenn“.'
+  :c.end?'Kestus '+span(mins(c.start,c.end)):(c.date||ymd(new Date()))===ymd(new Date())?'Kestnud '+span(mins(c.start,hm(new Date()))):'Trenn on lõpetamata. Vaata lõpuaeg enne salvestamist üle.';
+}
+for(const k of ['date','start','end'])$('w-'+k).onchange=e=>{if(!ready){clock();return}box.cur[k]=e.target.value;save()};
+function rest(done){
+ const s=Math.floor((Date.now()-box.cur.last)/1000);
+ const m=box.cur.wm;
+ $('rest').textContent=m.s&&!m.e?'Warm-up '+ms(Date.now()-m.s):!done?(m.e?'Alusta seeriatega':'Alusta warm-upist'):s<1800?'Puhkus '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):'Trenn pooleli';
+}
+let undo,tt;
+function toast(t,f){undo=f;$('toast').firstChild.textContent=t;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,8000)}
+$('undo').onclick=()=>{$('toast').hidden=true;undo&&undo();undo=null};
+const wipe=()=>{for(const p of ALL)box.cur.d[p.id]=[0,0,0,0];Object.assign(box.cur,{last:0,watch:false,date:'',start:'',end:'',wm:{k:box.cur.wm.k,s:0,e:0}})};
+$('clear').onclick=()=>{if(!ready)return;const o=clone(box.cur);wipe();save();toast('Linnukesed tühjendatud',()=>{box.cur=o;save()})};
+$('end').onclick=()=>{
+ const before=clone(box.cur);stopWarm();
+ const o=clone(box.cur),now=new Date(),end=o.end||hm(now),date=o.date||ymd(now),s={id:'s'+ +now,t:stamp(date,end),date,start:o.start||'',end,plan:shown,ex:{}};
+ for(const p of ALL){const d=o.d[p.id],reps=o.r[p.id].filter((_,i)=>d[i+1]);if(reps.length)s.ex[p.id]={kg:o.w[p.id].kg,reps}}
+ if(o.wm.s)s.wm={k:o.wm.k,ms:o.wm.e-o.wm.s};
+ box.pend.push(s);box.open=false;box.exo=[];wipe();save();
+ toast('Salvestatud. Lõpeta trenn ka kellas!',()=>{box.pend=box.pend.filter(x=>x.id!==s.id);box.cur=before;save()});
+};
+
+// Kood: {plans:[...], sessions?:[...], cur?:{...}}
+$('b-copy').onclick=async()=>{
+ const t=JSON.stringify({plans:PLANS,sessions:sessions(),cur:box.cur});
+ try{await navigator.clipboard.writeText(t);$('b-msg').textContent='Kopeeritud. Kleebi see näiteks Notes äppi.'}
+ catch{$('b-text').value=t;$('b-msg').textContent='Kopeeri tekst kastist.'}};
+$('b-add').onclick=()=>{
+ let d;try{d=JSON.parse($('b-text').value.trim().replace(/[\u201c\u201d\u201e]/g,'"'))}catch{}
+ const okEx=p=>p&&/^[\w-]{1,20}$/.test(p.id)&&p.n&&[p.kg,p.lo,p.hi,p.st].every(Number.isFinite);
+ if(!d||!Array.isArray(d.plans)||!d.plans.every(k=>k&&/^[\w-]{1,20}$/.test(k.id)&&k.name&&Array.isArray(k.ex)&&k.ex.length&&k.ex.every(okEx))){
+  $('b-msg').textContent='See kood ei sobi. Kopeeri see uuesti algusest lõpuni.';return}
+ const plans=[...PLANS];
+ for(const k of d.plans){const i=plans.findIndex(x=>x.id===k.id);i<0?plans.push(k):plans[i]=k}
+ box.plans=plans;
+ for(const x of Array.isArray(d.sessions)?d.sessions:[])if(x&&x.id&&x.t&&!box.pend.some(y=>y.id===x.id))box.pend.push(x);
+ if(!PLANS.length&&d.cur&&d.cur.w)box.cur=d.cur;
+ if(!plans.some(k=>k.id===box.cur.plan))box.cur.plan=plans[0].id;
+ if(keep())location.reload();else $('b-msg').textContent='Telefon ei luba siia salvestada.';
+};
+note(PLANS.length?today():'Lisa kõigepealt oma kava');
+document.body.classList.toggle('empty',!PLANS.length);
+$('b-box').open=!PLANS.length;
+if(PLANS.length){ready=true;paint();setInterval(()=>{clock();rest(PLAN.some(p=>sets(p).some(n=>box.cur.d[p.id][n])))},1000)}
+}
+</script>
+</body>
+</html>
