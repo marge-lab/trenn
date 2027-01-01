@@ -58,6 +58,8 @@ h1{font-size:24px}
 #w-go{order:2;flex:none;width:134px;min-height:48px;border:0;border-radius:12px;background:var(--main);color:#fff;font-weight:600;padding:0}
 #cds{list-style:none;margin:10px 0 0;padding:0}
 #cds:empty{display:none}
+#cds span{flex:1}
+#cds .mtr{flex:none;width:84px;height:36px;padding:0 6px;text-align:center;border:1px solid var(--soft);border-radius:8px;background:var(--bg)}
 #cds li{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;border-radius:10px;background:var(--done);padding-left:12px;margin-top:6px}
 #cds button{border:0;background:none;color:inherit;min-height:44px;padding:0 12px;font-size:15px;text-decoration:underline}
 #w-reset{margin-left:auto}
@@ -84,6 +86,7 @@ h1{font-size:24px}
 .exed b{display:block;margin-top:10px;font-weight:600}
 .exed div{display:flex;align-items:center;gap:6px;margin-top:4px}
 .exed input{flex:0 1 60px;width:60px;height:44px;padding:0 4px;text-align:center;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.exed .mtr{flex-basis:96px;width:96px}
 .exed span{color:var(--soft);flex:none}
 #dur{margin:8px 0 0;color:var(--soft)}
 </style>
@@ -308,16 +311,18 @@ function paint(){
    const nf=(id,lab,v)=>{const i=el('input');i.id=id;i.inputMode='decimal';i.autocomplete='off';i.setAttribute('aria-label',lab);i.value=fmt(v);i.onfocus=()=>i.select();return i};
    for(const p of exs){const e=s.ex[p.id],row=el('div'),kg=nf('e-'+p.id+'-kg',p.n+' kg',e.kg),rp=e.reps.map((v,n)=>nf('e-'+p.id+'-r'+n,p.n+', '+(n+1)+'. seeria kordused',v));
     fe[p.id]={kg,rp};row.append(kg,el('span','','kg ×'),...rp);eb.append(el('b','',p.n),row)}
+   const cdn=clone(Array.isArray(s.cd)?s.cd:s.wm?[s.wm]:[]);
+   cdn.forEach((c,i)=>{if(rows(c)){const row=el('div');row.append(metres('e-m'+i,c.m,n=>c.m=n),el('span','','m'));eb.append(el('b','','Sõudmine '+(c.a?'pärast':'enne')+' ('+ms(c.ms)+')'),row)}});
    const val=(i,o,int)=>{const v=parseFloat(i.value.replace(',','.'));return Number.isFinite(v)&&v>=0&&v<=500?(int?Math.round(v):Math.round(v*100)/100):o};
    const ok=el('button','txt','Salvesta'),no=el('button','txt','Loobu');
-   ok.onclick=()=>{const n=clone(s);if(f.date.value)n.date=f.date.value;else n.date=ymd(new Date(s.t));n.start=f.start.value;n.end=f.end.value;n.t=stamp(n.date,n.end);
+   ok.onclick=()=>{const n=clone(s);if(f.date.value)n.date=f.date.value;else n.date=ymd(new Date(s.t));n.start=f.start.value;n.end=f.end.value;n.t=stamp(n.date,n.end);if(cdn.length){n.cd=cdn;delete n.wm}
     for(const p of exs){const e=n.ex[p.id],was=e.kg;e.kg=val(fe[p.id].kg,e.kg);e.reps=e.reps.map((v,i)=>val(fe[p.id].rp[i],v,1));
      // Viimase trenni parandatud raskus jääb ette ka järgmiseks korraks.
      if(e.kg!==was&&box.cur.w[p.id].kg===was&&all.find(x=>x.ex&&x.ex[p.id])===s)box.cur.w[p.id].kg=e.kg}
     box.pend=[...box.pend.filter(y=>y.id!==s.id),n];editing='';keep();$('log').replaceChildren();paint()};
    no.onclick=()=>{editing='';$('log').replaceChildren();paint()};
    d.append(w,eb,ok,no);return li}
-  for(const x of Array.isArray(s.cd)?s.cd:s.wm?[s.wm]:[])d.append(el('p','','Cardio '+cdText(x).replace(/^./,c=>c.toLowerCase())));
+  for(const x of Array.isArray(s.cd)?s.cd:s.wm?[s.wm]:[]){d.append(el('p','','Cardio '+cdText(x).replace(/^./,c=>c.toLowerCase())));if(rowText(x))d.append(el('p','','Sõudmine '+rowText(x)))}
   for(const p of ALL){const e=s.ex&&s.ex[p.id];if(e&&Array.isArray(e.reps)&&e.reps.length)d.append(el('p','',p.n+': '+fmt(e.kg)+' kg × '+e.reps.join(', ')))}
   x.onclick=()=>{if(!ready)return;box.pend=box.pend.filter(y=>y.id!==s.id);keep();paint();
    toast('Trenn kustutatud',()=>{box.pend.push(s);keep();paint()})};
@@ -332,6 +337,11 @@ const anySet=()=>ALL.some(p=>box.cur.d[p.id].some(Boolean));
 const stopWarm=()=>{const c=box.cur,m=c.wm;if(m.s){c.cd.push({k:[...m.k],ms:(m.e||Date.now())-m.s,a:m.a?1:0});m.s=m.e=m.a=0}};
 if(box.cur.wm.s&&box.cur.wm.e)stopWarm();
 const cdText=x=>(x.a?'Pärast: ':'Enne: ')+ms(x.ms)+(Array.isArray(x.k)&&x.k.length?' ('+x.k.join(', ').toLowerCase()+')':'');
+const ROW='Sõudmine',rows=x=>Array.isArray(x.k)&&x.k.includes(ROW);
+// Tempo 500 m kohta ainult siis, kui kogu aeg sõuti.
+const rowText=x=>x.m>0?x.m+' m'+(x.k.length===1?', tempo '+ms(x.ms/x.m*500)+' /500 m':''):'';
+const metres=(id,v,f)=>{const i=el('input','mtr');i.id=id;i.inputMode='numeric';i.autocomplete='off';i.placeholder='meetrid';i.setAttribute('aria-label','Sõutud meetrid');i.value=v||'';
+ i.onfocus=()=>i.select();i.oninput=()=>{const n=parseInt(i.value.replace(/\D/g,''),10);f(n>0&&n<100000?n:0)};return i};
 $('kinds').append(...KINDS.map(k=>{const b=el('button','',k);b.onclick=()=>{if(!ready)return;const m=box.cur.wm;m.k=m.k.includes(k)?m.k.filter(x=>x!==k):[...m.k,k];save()};return b}));
 $('w-go').onclick=()=>{
  if(!ready)return;const c=box.cur,m=c.wm,w=new Date();
@@ -347,11 +357,11 @@ function warm(){
  $('w-time').textContent=ms(t);$('fill').style.width=Math.min(100,t/6000)+'%';
  $('w-go').textContent=m.s?'Lõpeta':'Alusta';$('w-go').setAttribute('aria-label',m.s?'Lõpeta cardio':'Alusta cardiot');
  $('w-reset').hidden=!m.s;
- const key=JSON.stringify(box.cur.cd);
+ const key=JSON.stringify(box.cur.cd.map(x=>[x.k,x.ms,x.a]));
  if($('cds').dataset.k!==key){$('cds').dataset.k=key;
   $('cds').replaceChildren(...box.cur.cd.map((x,i)=>{const li=el('li'),b=el('button','','Kustuta');
    b.onclick=()=>{if(!ready)return;const o=clone(box.cur);box.cur.cd.splice(i,1);unstart(box.cur,0);save();toast('Cardio kustutatud',()=>{box.cur=o;save()})};
-   li.append(el('span','',cdText(x)),b);return li}))}
+   const tx=el('span','',cdText(x));li.append(tx);if(rows(x))li.append(metres('cd-m'+i,x.m,n=>{box.cur.cd[i].m=n;keep()}));li.append(b);return li}))}
 }
 let day=today();
 function clock(){
@@ -404,7 +414,7 @@ $('b-add').onclick=()=>{
  if(keep())location.reload();else $('b-msg').textContent='Telefon ei luba siia salvestada.';
 };
 // Uuem versioon laaditakse ise; andmed on telefonis ja jäävad alles.
-const V='7';
+const V='8';
 const fresher=async()=>{try{
  const v=(await(await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
  if(/^\d+$/.test(v)&&+v>+V&&!location.search.includes('v='+v)&&!editing&&!$('b-text').value)location.replace('./?v='+v)}catch{}};
