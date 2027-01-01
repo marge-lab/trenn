@@ -79,6 +79,12 @@ h1{font-size:24px}
 @supports (-webkit-touch-callout:none){.when input{display:flex!important;align-items:center}}
 .when input{display:block;width:100%;height:48px;margin-top:4px;padding:0 8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);-webkit-appearance:none;appearance:none;text-align:left}
 #time{padding-top:20px}
+#log .when{margin-top:6px}
+.exed{margin:14px 0 6px}
+.exed b{display:block;margin-top:10px;font-weight:600}
+.exed div{display:flex;align-items:center;gap:6px;margin-top:4px}
+.exed input{flex:0 1 60px;width:60px;height:44px;padding:0 4px;text-align:center;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.exed span{color:var(--soft);flex:none}
 #dur{margin:8px 0 0;color:var(--soft)}
 </style>
 <section class="wrap" id="time">
@@ -221,11 +227,13 @@ function stepper(id,label,get,set,st){
  const d=el('div','step'),i=el('input'),m=el('button','','−'),p=el('button','','+');
  i.id=id;i.inputMode='decimal';i.autocomplete='off';i.setAttribute('aria-label',label);
  m.setAttribute('aria-label',label+': vähenda');p.setAttribute('aria-label',label+': suurenda');
- const go=v=>{if(!ready)return;if(Number.isFinite(v)&&v>=0&&v<=500)set(Math.round(v*100)/100);save()};
+ const num=()=>/\d/.test(i.value)?parseFloat(i.value.replace(',','.')):NaN;
+ const go=(v,live)=>{if(!ready)return;if(Number.isFinite(v)&&v>=0&&v<=500)set(Math.round(v*100)/100);save();if(!live)i.value=fmt(get())};
  m.onclick=()=>go(Math.max(0,get()-st));p.onclick=()=>go(get()+st);
- i.onfocus=()=>i.select();i.onchange=()=>go(i.value.trim()?parseFloat(i.value.replace(',','.')):NaN);
+ // Salvestub kohe kirjutades: iPhone ei kinnita välja, kui vajutada järgmisena nuppu.
+ i.onfocus=()=>i.select();i.oninput=()=>go(num(),true);i.onblur=()=>{i.value=fmt(get())};
  i.onkeydown=e=>{if(e.key==='Enter')i.blur()};
- d.append(m,i,p);d.paint=()=>{i.value=fmt(get())};return d;
+ d.append(m,i,p);d.paint=()=>{if(document.activeElement!==i)i.value=fmt(get())};return d;
 }
 const fold=(name,info)=>{const b=el('button','fold');b.append(el('b','',name),b.info=el('span','',info));return b};
 const heads={};
@@ -296,16 +304,24 @@ function paint(){
    const w=el('div','when'),f={};
    for(const [k,t,y,v] of [['date','Kuupäev','date',s.date||ymd(new Date(s.t))],['start','Algus','time',s.start||''],['end','Lõpp','time',s.end||'']]){
     const l=el('label','',t),i=f[k]=el('input');i.type=y;i.id='e-'+k;i.value=v;l.append(i);w.append(l)}
+   const exs=ALL.filter(p=>s.ex&&s.ex[p.id]&&Array.isArray(s.ex[p.id].reps)),fe={},eb=el('div','exed');
+   const nf=(id,lab,v)=>{const i=el('input');i.id=id;i.inputMode='decimal';i.autocomplete='off';i.setAttribute('aria-label',lab);i.value=fmt(v);i.onfocus=()=>i.select();return i};
+   for(const p of exs){const e=s.ex[p.id],row=el('div'),kg=nf('e-'+p.id+'-kg',p.n+' kg',e.kg),rp=e.reps.map((v,n)=>nf('e-'+p.id+'-r'+n,p.n+', '+(n+1)+'. seeria kordused',v));
+    fe[p.id]={kg,rp};row.append(kg,el('span','','kg ×'),...rp);eb.append(el('b','',p.n),row)}
+   const val=(i,o,int)=>{const v=parseFloat(i.value.replace(',','.'));return Number.isFinite(v)&&v>=0&&v<=500?(int?Math.round(v):Math.round(v*100)/100):o};
    const ok=el('button','txt','Salvesta'),no=el('button','txt','Loobu');
    ok.onclick=()=>{const n=clone(s);if(f.date.value)n.date=f.date.value;else n.date=ymd(new Date(s.t));n.start=f.start.value;n.end=f.end.value;n.t=stamp(n.date,n.end);
+    for(const p of exs){const e=n.ex[p.id],was=e.kg;e.kg=val(fe[p.id].kg,e.kg);e.reps=e.reps.map((v,i)=>val(fe[p.id].rp[i],v,1));
+     // Viimase trenni parandatud raskus jääb ette ka järgmiseks korraks.
+     if(e.kg!==was&&box.cur.w[p.id].kg===was&&all.find(x=>x.ex&&x.ex[p.id])===s)box.cur.w[p.id].kg=e.kg}
     box.pend=[...box.pend.filter(y=>y.id!==s.id),n];editing='';keep();$('log').replaceChildren();paint()};
    no.onclick=()=>{editing='';$('log').replaceChildren();paint()};
-   d.append(w,ok,no);return li}
+   d.append(w,eb,ok,no);return li}
   for(const x of Array.isArray(s.cd)?s.cd:s.wm?[s.wm]:[])d.append(el('p','','Cardio '+cdText(x).replace(/^./,c=>c.toLowerCase())));
   for(const p of ALL){const e=s.ex&&s.ex[p.id];if(e&&Array.isArray(e.reps)&&e.reps.length)d.append(el('p','',p.n+': '+fmt(e.kg)+' kg × '+e.reps.join(', ')))}
   x.onclick=()=>{if(!ready)return;box.pend=box.pend.filter(y=>y.id!==s.id);keep();paint();
    toast('Trenn kustutatud',()=>{box.pend.push(s);keep();paint()})};
-  const m=el('button','txt','Muuda aega'),g=el('div','acts');
+  const m=el('button','txt','Muuda'),g=el('div','acts');
   m.onclick=()=>{if(!ready||editing)return;editing=s.id;paint()};
   g.append(m,x);d.append(g);return li}));
 }
@@ -388,7 +404,7 @@ $('b-add').onclick=()=>{
  if(keep())location.reload();else $('b-msg').textContent='Telefon ei luba siia salvestada.';
 };
 // Uuem versioon laaditakse ise; andmed on telefonis ja jäävad alles.
-const V='6';
+const V='7';
 const fresher=async()=>{try{
  const v=(await(await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
  if(/^\d+$/.test(v)&&+v>+V&&!location.search.includes('v='+v)&&!editing&&!$('b-text').value)location.replace('./?v='+v)}catch{}};
