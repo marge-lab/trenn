@@ -151,6 +151,9 @@ article .fold{background:#f0c9da}
 #hist summary::after{content:"";flex:none;width:9px;height:9px;margin-right:8px;border:solid var(--link);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
 #hist [open] summary::after{transform:translateY(3px) rotate(225deg)}
 #hist .more{padding-bottom:12px}
+#hist .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.tag.dur{background:var(--yellow)}
+#hist .clock{color:light-dark(#7a5a00,#ffd021);font-weight:600}
 #hist .acts{display:flex;gap:16px;margin-top:4px}
 #hist .acts .txt{padding:0}
 #none{padding-top:14px}
@@ -296,13 +299,14 @@ function paint(){
  if(editing&&$('e-date'))return;
  $('log').replaceChildren(...all.map(s=>{
   const li=el('li'),box2=el('details'),sum=el('summary'),h=el('div'),d=el('div','more'),x=el('button','txt','Kustuta');
-  const plan=PLANS.find(x=>x.id===(s.plan||'k1'))||PLANS[0],tag=el('span','tag',plan.name),info=el('p','',s.start&&s.end?span(mins(s.start,s.end))+' ':'');
+  const plan=PLANS.find(x=>x.id===(s.plan||'k1'))||PLANS[0],tag=el('span','tag',plan.name),info=el('p','tags');
+  if(s.start&&s.end)info.append(el('span','tag dur',span(mins(s.start,s.end))));
   tag.style.background=plan.color;info.append(tag);
   h.append(el('b','',new Date(s.t).toLocaleDateString('et-EE',{weekday:'short',day:'numeric',month:'long',year:'numeric'})),info);
   sum.append(h);box2.append(sum,d);li.append(box2);
   box2.open=opened.has(s.id)||editing===s.id;
   box2.ontoggle=()=>{box2.open?opened.add(s.id):opened.delete(s.id)};
-  if(s.start&&s.end)d.append(el('p','','Kell '+s.start+'–'+s.end));
+  if(s.start&&s.end)d.append(el('p','clock','Kell '+s.start+'–'+s.end));
   if(editing===s.id){
    const w=el('div','when'),f={};
    for(const [k,t,y,v] of [['date','Kuupäev','date',s.date||ymd(new Date(s.t))],['start','Algus','time',s.start||''],['end','Lõpp','time',s.end||'']]){
@@ -414,7 +418,7 @@ $('b-add').onclick=()=>{
  if(keep())location.reload();else $('b-msg').textContent='Telefon ei luba siia salvestada.';
 };
 // Uuem versioon laaditakse ise; andmed on telefonis ja jäävad alles.
-const V='8';
+const V='9';
 const fresher=async()=>{try{
  const v=(await(await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
  if(/^\d+$/.test(v)&&+v>+V&&!location.search.includes('v='+v)&&!editing&&!$('b-text').value)location.replace('./?v='+v)}catch{}};
