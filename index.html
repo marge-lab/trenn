@@ -182,6 +182,14 @@ article .fold{background:#f0c9da}
 #data{padding-block:0 24px}
 #clear,#data summary{color:light-dark(#6f6f6f,#c4c4c4);font-weight:500}
 #data summary{min-height:48px;display:flex;align-items:center;cursor:pointer}
+.tr{grid-column:1/-1;max-width:560px}
+.trow{display:flex;align-items:center;gap:8px;margin-top:4px}
+.trow .num{font-size:29px;margin-right:auto}
+#tr-go{width:134px;min-height:48px;border:0;border-radius:12px;background:var(--main);color:#fff;font-weight:600;flex:none}
+.tr label{display:block;margin-top:12px;font-weight:600}
+.tr textarea,.exed textarea{display:block;width:100%;height:110px;margin-top:4px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:16px/1.35 Barlow,system-ui,sans-serif;resize:vertical}
+.tr .prev,#hist .memo{white-space:pre-line;overflow-wrap:anywhere}
+#hist .memo{color:var(--ink);margin-block:6px}
 #data textarea{display:block;width:100%;height:120px;margin:8px 0;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:16px/1.3 system-ui,sans-serif}
 #data p{margin:6px 0;color:var(--soft)}
 #data button{min-height:48px;padding:0 18px;border:0;border-radius:12px;background:var(--main);color:#fff;font-weight:600}
@@ -204,7 +212,9 @@ article .fold{background:#f0c9da}
 // Kavasid koodis ei ole: need on ainult selles telefonis.
 const KEY='trenn-v1';
 let old={};try{old=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
-const PLANS=Array.isArray(old.plans)?old.plans:[];
+const MINE=Array.isArray(old.plans)?old.plans:[];
+// Trenn treeneriga: harjutusi ei ole, ainult aeg ja märkmed.
+const TR='treener',PLANS=MINE.length?[...MINE,{id:TR,name:'Treeneriga',color:'#a9c9f7',ex:[]}]:[];
 // Parandus: masina samm on 12,5 / 15 / 17,5, mitte 13,5 / 16 / 18,5. Käib ühe korra.
 let fixed=false;
 // Parandus: masina 30 min ennustus oli kirjas vahemaana.
@@ -220,7 +230,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const fill=c=>{for(const p of ALL){c.w[p.id]??={wu:p.wu||0,kg:p.kg};c.r[p.id]??=[0,0,0].fill(Math.max(10,p.lo));c.d[p.id]??=[0,0,0,0]}return c};
 // Varem salvestatud vaikimisi 8 kordust -> 10, märgitud seeriaid ei muudeta.
 const up=c=>{if(!c.v){for(const id in c.r||{})c.r[id]=c.r[id].map((n,i)=>n===8&&!(c.d&&c.d[id]&&c.d[id][i+1])?10:n);c.v=2}return c};
-const fresh=()=>fill({v:2,plan:PLANS[0]?.id||'',t:0,last:0,date:'',start:'',end:'',wm:{k:[],s:0,e:0},cd:[],w:{},r:{},d:{}});
+const fresh=()=>fill({v:2,plan:PLANS[0]?.id||'',t:0,last:0,date:'',start:'',end:'',wm:{k:[],s:0,e:0},cd:[],tr:{s:0,ms:0},memo:'',w:{},r:{},d:{}});
 const box={cur:fresh(),plans:[],pend:[],open:false,exo:[]};
 Object.assign(box,old);
 box.cur=fill(Object.assign(fresh(),up(box.cur)));
@@ -255,7 +265,7 @@ function stepper(id,label,get,set,st){
 const fold=(name,info)=>{const b=el('button','fold');b.append(el('b','',name),b.info=el('span','',info));return b};
 const heads={};
 for(const k of PLANS){
- const h=el('h2'),b=heads[k.id]=fold(k.name,k.ex.length+' harjutust');b.style.background=k.color;b.id='plan-'+k.id;
+ const h=el('h2'),b=heads[k.id]=fold(k.name,k.id===TR?'masinad ja tehnika':k.ex.length+' harjutust');b.style.background=k.color;b.id='plan-'+k.id;
  b.onclick=()=>{if(!ready)return;if(shown===k.id){box.open=!box.open;keep();paint()}else{box.open=true;box.cur.plan=k.id;save()}};
  h.append(b);$('plans').append(h);
 }
@@ -277,7 +287,7 @@ if(p.s)a.append(el('p','set',p.s));
  for(const n of sets(p)){
   const r=el('div','row'),b=el('button','tick');b.append(el('i'),el('span','',n?n+'. seeria':'Warm-up'));
   b.id=p.id+'-t'+n;
-  b.onclick=()=>{if(!ready)return;const d=box.cur.d[p.id];d[n]=d[n]?0:1;if(d[n]){const w=new Date();box.cur.last=+w;stopWarm();if(!box.cur.start){box.cur.start=hm(w);box.cur.t0=+w;box.cur.end=''}if(!box.cur.date)box.cur.date=ymd(w)}else unstart(box.cur,box.cur.t0);save()};
+  b.onclick=()=>{if(!ready)return;const d=box.cur.d[p.id];d[n]=d[n]?0:1;if(d[n]){const w=new Date();box.cur.last=+w;stopWarm();stopTr();if(!box.cur.start){box.cur.start=hm(w);box.cur.t0=+w;box.cur.end=''}if(!box.cur.date)box.cur.date=ymd(w)}else unstart(box.cur,box.cur.t0);save()};
   r.append(b);
   if(n){const s=stepper(p.id+'-r'+n,p.n+', '+n+'. seeria kordused',()=>box.cur.r[p.id][n-1],v=>box.cur.r[p.id][n-1]=Math.round(v),1);s.append(el('span','','korda'));r.append(s);u.st.push(s)}
   else r.append(el('span','fix','6 korda'));
@@ -286,7 +296,16 @@ if(p.s)a.append(el('p','set',p.s));
  u.goal=el('p','set','Siht: 3 × '+p.lo+'–'+p.hi+' kordust');a.insertBefore(u.goal,u.prev);
  $('list').append(art);
 }
-PLAN.forEach((p,i)=>{const m=(PLAN.length-1)/2,d=el('div','plate');d.style.height=44-(m?Math.abs(i-m)/m*18:0)+'px';d.append(ui[p.id].plate=el('i'));$('bar').append(d)});
+if(k.id===TR){
+ const a=el('div','body tr'),row=el('div','trow'),b=ui.trb=el('button'),z=ui.trz=el('button','txt','Nulli'),l=el('label','','Mida õppisime'),x=ui.memo=el('textarea');
+ b.id='tr-go';z.id='tr-reset';x.id='tr-memo';x.placeholder='Masinad, seaded, nõuanded';x.value=box.cur.memo;
+ row.append(ui.trt=el('div','num'),z,b);l.append(x);a.append(row,ui.last=el('p','prev'),l);$('list').append(a);
+ b.onclick=()=>{if(!ready)return;const c=box.cur,w=new Date();
+  if(c.tr.s)stopTr();else{stopWarm();c.tr.s=+w;if(!c.start){c.start=hm(w);c.t0=+w;c.end=''}if(!c.date)c.date=ymd(w)}save()};
+ z.onclick=()=>{if(!ready)return;const o=clone(box.cur);box.cur.tr={s:0,ms:0};unstart(box.cur,box.cur.t0);save();toast('Treeneri aeg nullitud',()=>{box.cur=o;save()})};
+ x.oninput=()=>{if(!ready)return;box.cur.memo=x.value;save()};
+}
+(k.id===TR?[0,1,2,3,4]:PLAN).forEach((p,i,A)=>{const m=(A.length-1)/2,d=el('div','plate');d.style.height=44-(m?Math.abs(i-m)/m*18:0)+'px';const f=el('i');if(k.id===TR)(ui.plates??=[]).push(f);else ui[p.id].plate=f;d.append(f);$('bar').append(d)});
 }
 
 function paint(){
@@ -303,8 +322,11 @@ function paint(){
   if(l){const full=l.reps.length===3&&l.reps.every(r=>r>=p.hi)&&box.cur.w[p.id].kg<=l.kg;
    u.prev.textContent='Eelmine kord '+fmt(l.kg)+' kg: '+l.reps.join(', ')+' korda'+(full?'. Kõik seeriad tulid täis, võid raskust veidi tõsta.':'')}
  }
+ if(shown===TR){
+  trainer();if(document.activeElement!==ui.memo)ui.memo.value=box.cur.memo;
+  const l=all.find(x=>x.memo);ui.last.hidden=!l;if(l)ui.last.textContent='Eelmine kord: '+l.memo}
  $('list').hidden=!box.open;for(const id in heads)heads[id].setAttribute('aria-expanded',box.open&&id===shown);
- $('end').disabled=!ready||!(box.cur.wm.s||box.cur.cd.length||anySet());rest(done);
+ $('end').disabled=!ready||!(box.cur.wm.s||box.cur.cd.length||anySet()||trUsed());rest(done);
  clock();
  $('none').hidden=!!all.length;
  if(editing&&$('e-date'))return;
@@ -329,8 +351,9 @@ function paint(){
    const cdn=clone(Array.isArray(s.cd)?s.cd:s.wm?[s.wm]:[]);
    cdn.forEach((c,i)=>{if(rows(c)){const row=el('div');row.append(metres('e-m'+i,c.m,n=>c.m=n),el('span','','m'));eb.append(el('b','','Sõudmine '+(c.a?'pärast':'enne')+' ('+ms(c.ms)+')'),row)}});
    const val=(i,o,int)=>{const v=parseFloat(i.value.replace(',','.'));return Number.isFinite(v)&&v>=0&&v<=500?(int?Math.round(v):Math.round(v*100)/100):o};
+   let me;if(s.plan===TR||s.memo){me=el('textarea');me.id='e-memo';me.value=s.memo||'';me.setAttribute('aria-label','Märkmed');eb.append(el('b','','Mida õppisime'),me)}
    const ok=el('button','txt','Salvesta'),no=el('button','txt','Loobu');
-   ok.onclick=()=>{const n=clone(s);if(f.date.value)n.date=f.date.value;else n.date=ymd(new Date(s.t));n.start=f.start.value;n.end=f.end.value;n.t=stamp(n.date,n.end);if(cdn.length){n.cd=cdn;delete n.wm}
+   ok.onclick=()=>{const n=clone(s);if(f.date.value)n.date=f.date.value;else n.date=ymd(new Date(s.t));n.start=f.start.value;n.end=f.end.value;n.t=stamp(n.date,n.end);if(cdn.length){n.cd=cdn;delete n.wm}if(me)n.memo=me.value.trim();
     for(const p of exs){const e=n.ex[p.id],was=e.kg;e.kg=val(fe[p.id].kg,e.kg);e.reps=e.reps.map((v,i)=>val(fe[p.id].rp[i],v,1));
      // Viimase trenni parandatud raskus jääb ette ka järgmiseks korraks.
      if(e.kg!==was&&box.cur.w[p.id].kg===was&&all.find(x=>x.ex&&x.ex[p.id])===s)box.cur.w[p.id].kg=e.kg}
@@ -338,6 +361,8 @@ function paint(){
    no.onclick=()=>{editing='';$('log').replaceChildren();paint()};
    d.append(w,eb,ok,no);return li}
   for(const x of Array.isArray(s.cd)?s.cd:s.wm?[s.wm]:[]){d.append(el('p','','Cardio '+cdText(x).replace(/^./,c=>c.toLowerCase())));if(rowText(x))d.append(el('p','','Sõudmine '+rowText(x)))}
+  if(s.tr)d.append(el('p','','Treeneriga: '+ms(s.tr)));
+  if(s.memo)d.append(el('p','memo',s.memo));
   for(const p of ALL){const e=s.ex&&s.ex[p.id];if(e&&Array.isArray(e.reps)&&e.reps.length)d.append(el('p','',p.n+': '+fmt(e.kg)+' kg × '+e.reps.join(', ')))}
   x.onclick=()=>{if(!ready)return;box.pend=box.pend.filter(y=>y.id!==s.id);keep();paint();
    toast('Trenn kustutatud',()=>{box.pend.push(s);keep();paint()})};
@@ -349,6 +374,11 @@ const KINDS=['Kõnd lindil','Ellips','Sõudmine'];
 const ms=t=>{const x=Math.max(0,Math.floor(t/1000));return Math.floor(x/60)+':'+p2(x%60)};
 // Lõppenud cardio läheb nimekirja cur.cd: {k:viisid, ms:kestus, a:1 kui pärast seeriaid}
 const anySet=()=>ALL.some(p=>box.cur.d[p.id].some(Boolean));
+const trUsed=()=>!!(box.cur.tr.s||box.cur.tr.ms);
+const stopTr=()=>{const t=box.cur.tr;if(t.s){t.ms+=Date.now()-t.s;t.s=0}};
+const trTime=()=>box.cur.tr.ms+(box.cur.tr.s?Date.now()-box.cur.tr.s:0);
+function trainer(){const t=box.cur.tr;ui.trt.textContent=ms(trTime());ui.trb.textContent=t.s?'Lõpeta':t.ms?'Jätka':'Alusta';ui.trb.setAttribute('aria-label',ui.trb.textContent+' treeneri osa');ui.trz.hidden=!trUsed();
+ ui.plates.forEach((p,i)=>p.style.height=t.ms&&!t.s||trTime()>=(i+1)*6e5?'100%':'0')}
 const stopWarm=()=>{const c=box.cur,m=c.wm;if(m.s){c.cd.push({k:[...m.k],ms:(m.e||Date.now())-m.s,a:m.a?1:0});m.s=m.e=m.a=0}};
 if(box.cur.wm.s&&box.cur.wm.e)stopWarm();
 const cdText=x=>(x.a?'Pärast: ':'Enne: ')+ms(x.ms)+(Array.isArray(x.k)&&x.k.length?' ('+x.k.join(', ').toLowerCase()+')':'');
@@ -360,9 +390,9 @@ const metres=(id,v,f)=>{const i=el('input','mtr');i.id=id;i.inputMode='numeric';
 $('kinds').append(...KINDS.map(k=>{const b=el('button','',k);b.onclick=()=>{if(!ready)return;const m=box.cur.wm;m.k=m.k.includes(k)?m.k.filter(x=>x!==k):[...m.k,k];save()};return b}));
 $('w-go').onclick=()=>{
  if(!ready)return;const c=box.cur,m=c.wm,w=new Date();
- if(m.s)stopWarm();else{m.s=+w;m.e=0;m.a=anySet()?1:0;if(!c.start){c.start=hm(w);c.t0=+w;c.end=''}if(!c.date)c.date=ymd(w)}
+ if(m.s)stopWarm();else{m.a=anySet()||trUsed()||(shown===TR&&c.cd.length)?1:0;stopTr();m.s=+w;m.e=0;if(!c.start){c.start=hm(w);c.t0=+w;c.end=''}if(!c.date)c.date=ymd(w)}
  save()};
-const unstart=(c,t)=>{if(!anySet()&&!c.cd.length&&!c.wm.s&&(!t||c.start===hm(new Date(t))))c.start=c.date=''};
+const unstart=(c,t)=>{if(!anySet()&&!trUsed()&&!c.cd.length&&!c.wm.s&&(!t||c.start===hm(new Date(t))))c.start=c.date=''};
 $('w-reset').onclick=()=>{
  if(!ready)return;const o=clone(box.cur),c=box.cur,t=c.wm.s;
  c.wm.s=c.wm.e=c.wm.a=0;unstart(c,t);save();toast('Cardio nullitud',()=>{box.cur=o;save()})};
@@ -393,32 +423,35 @@ function clock(){
 for(const k of ['date','start','end'])$('w-'+k).onchange=e=>{if(!ready){clock();return}box.cur[k]=e.target.value;save()};
 // Alumine riba: hall, kui trenni ei ole; roosa jooksva ajaga, kui trenn käib.
 function rest(){
- const c=box.cur,done=PLAN.reduce((n,p)=>n+sets(p).filter(k=>c.d[p.id][k]).length,0),m=c.wm,live=!!(c.start||m.s||c.cd.length||anySet()),total=PLAN.reduce((n,p)=>n+sets(p).length,0);
+ const c=box.cur,done=PLAN.reduce((n,p)=>n+sets(p).filter(k=>c.d[p.id][k]).length,0),m=c.wm,live=!!(c.start||m.s||c.cd.length||anySet()||trUsed()),total=PLAN.reduce((n,p)=>n+sets(p).length,0);
  $('dock').classList.toggle('live',live);
  if(!live){$('count').textContent='Valmis trenniks';$('rest').textContent='Alusta cardiost';return}
  const now=Date.now(),date=c.date||ymd(new Date()),exact=c.t0&&c.start===hm(new Date(c.t0))&&date===ymd(new Date(c.t0));
  const from=exact?c.t0:c.start?stamp(date,c.start):now,x=Math.floor((now-from)/1000);
  $('count').textContent=c.end?span(mins(c.start,c.end)):x>=0&&x<43200?Math.floor(x/3600)+':'+p2(Math.floor(x/60)%60)+':'+p2(x%60):'Trenn on lõpetamata';
  const s=now-c.last;
- $('rest').textContent=done+'/'+total+' seeriat'+(m.s?' · Cardio '+ms(now-m.s):done&&s<18e5?' · Puhkus '+ms(s):'');
+ $('rest').textContent=(shown===TR?'Treeneriga':done+'/'+total+' seeriat')+(m.s?' · Cardio '+ms(now-m.s):c.tr.s?(shown===TR?' ':' · Treener ')+ms(trTime()):done&&s<18e5?' · Puhkus '+ms(s):'');
+ if(shown===TR)trainer();
 }
 let undo,tt;
 function toast(t,f){undo=f;$('toast').firstChild.textContent=t;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,8000)}
 $('undo').onclick=()=>{$('toast').hidden=true;undo&&undo();undo=null};
-const wipe=()=>{for(const p of ALL)box.cur.d[p.id]=[0,0,0,0];Object.assign(box.cur,{last:0,date:'',start:'',end:'',wm:{k:box.cur.wm.k,s:0,e:0},cd:[]})};
+const wipe=()=>{for(const p of ALL)box.cur.d[p.id]=[0,0,0,0];Object.assign(box.cur,{last:0,date:'',start:'',end:'',wm:{k:box.cur.wm.k,s:0,e:0},cd:[],tr:{s:0,ms:0},memo:''})};
 $('clear').onclick=()=>{if(!ready)return;const o=clone(box.cur);wipe();save();toast('Trenn algab uuesti',()=>{box.cur=o;save()})};
 $('end').onclick=()=>{
- const before=clone(box.cur);stopWarm();
- const o=clone(box.cur),now=new Date(),end=o.end||hm(now),date=o.date||ymd(now),s={id:'s'+ +now,t:stamp(date,end),date,start:o.start||'',end,plan:shown,ex:{}};
+ const before=clone(box.cur);stopWarm();stopTr();
+ const o=clone(box.cur),now=new Date(),end=o.end||hm(now),date=o.date||ymd(now),s={id:'s'+ +now,t:stamp(date,end),date,start:o.start||'',end,ex:{}};
+ const own=PLANS.find(k=>k.ex.some(p=>o.d[p.id].some(Boolean)));s.plan=own?own.id:trUsed()||o.memo.trim()?TR:shown;
+ if(trUsed())s.tr=o.tr.ms;if(o.memo.trim())s.memo=o.memo.trim();
  for(const p of ALL){const d=o.d[p.id],reps=o.r[p.id].filter((_,i)=>d[i+1]);if(reps.length)s.ex[p.id]={kg:o.w[p.id].kg,reps}}
  if(o.cd.length)s.cd=o.cd;
- box.pend.push(s);box.open=false;box.exo=[];wipe();save();
+ box.pend.push(s);box.open=false;box.exo=[];wipe();if(s.plan===TR)box.cur.plan=MINE[0].id;save();
  toast('Salvestatud. Lõpeta trenn ka kellas!',()=>{box.pend=box.pend.filter(x=>x.id!==s.id);box.cur=before;save()});
 };
 
 // Kood: {plans:[...], sessions?:[...], cur?:{...}}
 $('b-copy').onclick=async()=>{
- const t=JSON.stringify({plans:PLANS,sessions:sessions(),cur:box.cur});
+ const t=JSON.stringify({plans:MINE,sessions:sessions(),cur:box.cur});
  try{await navigator.clipboard.writeText(t);$('b-msg').textContent='Kopeeritud. Kleebi see näiteks Notes äppi.'}
  catch{$('b-text').value=t;$('b-msg').textContent='Kopeeri tekst kastist.'}};
 $('b-add').onclick=()=>{
@@ -426,7 +459,7 @@ $('b-add').onclick=()=>{
  const okEx=p=>p&&/^[\w-]{1,20}$/.test(p.id)&&p.n&&[p.kg,p.lo,p.hi,p.st].every(Number.isFinite);
  if(!d||!Array.isArray(d.plans)||!d.plans.every(k=>k&&/^[\w-]{1,20}$/.test(k.id)&&k.name&&Array.isArray(k.ex)&&k.ex.length&&k.ex.every(okEx))){
   $('b-msg').textContent='See kood ei sobi. Kopeeri see uuesti algusest lõpuni.';return}
- const plans=[...PLANS];
+ const plans=[...MINE];
  for(const k of d.plans){const i=plans.findIndex(x=>x.id===k.id);i<0?plans.push(k):plans[i]=k}
  box.plans=plans;
  for(const x of Array.isArray(d.sessions)?d.sessions:[])if(x&&x.id&&x.t&&!box.pend.some(y=>y.id===x.id))box.pend.push(x);
@@ -435,10 +468,10 @@ $('b-add').onclick=()=>{
  if(keep())location.reload();else $('b-msg').textContent='Telefon ei luba siia salvestada.';
 };
 // Uuem versioon laaditakse ise; andmed on telefonis ja jäävad alles.
-const V='13';
+const V='14';
 const fresher=async()=>{try{
  const v=(await(await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
- if(/^\d+$/.test(v)&&+v>+V&&!location.search.includes('v='+v)&&!editing&&!$('b-text').value)location.replace('./?v='+v)}catch{}};
+ if(/^\d+$/.test(v)&&+v>+V&&!location.search.includes('v='+v)&&!editing&&!$('b-text').value&&document.activeElement?.tagName!=='TEXTAREA')location.replace('./?v='+v)}catch{}};
 fresher();document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresher()});
 if(fixed)keep();
 note(PLANS.length?today():'Lisa kõigepealt oma kava');
