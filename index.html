@@ -159,12 +159,16 @@ article .fold{background:#f0c9da}
 #none{padding-top:14px}
 #hist p{margin:2px 0;color:var(--soft)}
 .txt{border:0;background:none;color:var(--link);font-weight:600;min-height:44px;padding:0 6px;flex:none}
-#dock{flex:none;background:var(--main);color:#fff;padding-block:10px calc(10px + env(safe-area-inset-bottom,0px))}
+#dock{flex:none;background:light-dark(#ebe5e8,#272124);color:var(--soft);border-top:1px solid var(--line);padding-block:10px calc(10px + env(safe-area-inset-bottom,0px))}
 #dock .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #dock .num{font-size:24px}
-#rest{font-size:15px}
+#rest{font-size:15px;white-space:nowrap}
+#dock.live{background:var(--main);color:#fff;border-color:var(--main)}
+#dock.live .num{font-size:28px;color:var(--yellow);font-variant-numeric:tabular-nums}
+#dock.live #rest{font-size:14px}
 #end{width:134px;min-height:48px;padding:0;border:0;border-radius:12px;background:var(--yellow);color:#1f1519;font-weight:600;flex:none}
-#end:disabled{background:#c4709a;color:#fff;cursor:default}
+#end:disabled{background:none;border:1px solid var(--line);color:var(--soft);font-weight:500;cursor:default}
+.live #end:disabled{border-color:#fff8;color:#fff}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(92px + env(safe-area-inset-bottom,0px));max-width:440px;margin:auto;background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 8px 6px 16px;display:flex;align-items:center;justify-content:space-between}
 #toast button{border:0;background:none;color:inherit;font-weight:600;text-decoration:underline;min-height:44px;padding:0 10px}
 </style>
@@ -273,7 +277,7 @@ if(p.s)a.append(el('p','set',p.s));
  for(const n of sets(p)){
   const r=el('div','row'),b=el('button','tick');b.append(el('i'),el('span','',n?n+'. seeria':'Warm-up'));
   b.id=p.id+'-t'+n;
-  b.onclick=()=>{if(!ready)return;const d=box.cur.d[p.id];d[n]=d[n]?0:1;if(d[n]){const w=new Date();box.cur.last=+w;stopWarm();if(!box.cur.start){box.cur.start=hm(w);box.cur.end=''}if(!box.cur.date)box.cur.date=ymd(w)}save()};
+  b.onclick=()=>{if(!ready)return;const d=box.cur.d[p.id];d[n]=d[n]?0:1;if(d[n]){const w=new Date();box.cur.last=+w;stopWarm();if(!box.cur.start){box.cur.start=hm(w);box.cur.t0=+w;box.cur.end=''}if(!box.cur.date)box.cur.date=ymd(w)}else unstart(box.cur,box.cur.t0);save()};
   r.append(b);
   if(n){const s=stepper(p.id+'-r'+n,p.n+', '+n+'. seeria kordused',()=>box.cur.r[p.id][n-1],v=>box.cur.r[p.id][n-1]=Math.round(v),1);s.append(el('span','','korda'));r.append(s);u.st.push(s)}
   else r.append(el('span','fix','6 korda'));
@@ -300,7 +304,7 @@ function paint(){
    u.prev.textContent='Eelmine kord '+fmt(l.kg)+' kg: '+l.reps.join(', ')+' korda'+(full?'. Kõik seeriad tulid täis, võid raskust veidi tõsta.':'')}
  }
  $('list').hidden=!box.open;for(const id in heads)heads[id].setAttribute('aria-expanded',box.open&&id===shown);
- $('count').textContent=done+' / '+total+' seeriat';$('end').disabled=!ready||!(box.cur.wm.s||box.cur.cd.length||anySet());rest(done);
+ $('end').disabled=!ready||!(box.cur.wm.s||box.cur.cd.length||anySet());rest(done);
  clock();
  $('none').hidden=!!all.length;
  if(editing&&$('e-date'))return;
@@ -356,7 +360,7 @@ const metres=(id,v,f)=>{const i=el('input','mtr');i.id=id;i.inputMode='numeric';
 $('kinds').append(...KINDS.map(k=>{const b=el('button','',k);b.onclick=()=>{if(!ready)return;const m=box.cur.wm;m.k=m.k.includes(k)?m.k.filter(x=>x!==k):[...m.k,k];save()};return b}));
 $('w-go').onclick=()=>{
  if(!ready)return;const c=box.cur,m=c.wm,w=new Date();
- if(m.s)stopWarm();else{m.s=+w;m.e=0;m.a=anySet()?1:0;if(!c.start){c.start=hm(w);c.end=''}if(!c.date)c.date=ymd(w)}
+ if(m.s)stopWarm();else{m.s=+w;m.e=0;m.a=anySet()?1:0;if(!c.start){c.start=hm(w);c.t0=+w;c.end=''}if(!c.date)c.date=ymd(w)}
  save()};
 const unstart=(c,t)=>{if(!anySet()&&!c.cd.length&&!c.wm.s&&(!t||c.start===hm(new Date(t))))c.start=c.date=''};
 $('w-reset').onclick=()=>{
@@ -387,10 +391,16 @@ function clock(){
   :c.end?'Kestus '+span(mins(c.start,c.end)):(c.date||ymd(new Date()))===ymd(new Date())?'Kestnud '+span(mins(c.start,hm(new Date()))):'Trenn on lõpetamata. Vaata lõpuaeg enne salvestamist üle.';
 }
 for(const k of ['date','start','end'])$('w-'+k).onchange=e=>{if(!ready){clock();return}box.cur[k]=e.target.value;save()};
-function rest(done){
- const s=Math.floor((Date.now()-box.cur.last)/1000);
- const m=box.cur.wm;
- $('rest').textContent=m.s?'Cardio '+ms(Date.now()-m.s):!done?(box.cur.cd.length?'Alusta seeriatega':'Alusta cardiost'):s<1800?'Puhkus '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):'Trenn pooleli';
+// Alumine riba: hall, kui trenni ei ole; roosa jooksva ajaga, kui trenn käib.
+function rest(){
+ const c=box.cur,done=PLAN.reduce((n,p)=>n+sets(p).filter(k=>c.d[p.id][k]).length,0),m=c.wm,live=!!(c.start||m.s||c.cd.length||anySet()),total=PLAN.reduce((n,p)=>n+sets(p).length,0);
+ $('dock').classList.toggle('live',live);
+ if(!live){$('count').textContent='Trenn ei käi';$('rest').textContent='Alusta cardiost';return}
+ const now=Date.now(),date=c.date||ymd(new Date()),exact=c.t0&&c.start===hm(new Date(c.t0))&&date===ymd(new Date(c.t0));
+ const from=exact?c.t0:c.start?stamp(date,c.start):now,x=Math.floor((now-from)/1000);
+ $('count').textContent=c.end?span(mins(c.start,c.end)):x>=0&&x<43200?Math.floor(x/3600)+':'+p2(Math.floor(x/60)%60)+':'+p2(x%60):'Trenn on lõpetamata';
+ const s=now-c.last;
+ $('rest').textContent=done+'/'+total+' seeriat'+(m.s?' · Cardio '+ms(now-m.s):done&&s<18e5?' · Puhkus '+ms(s):'');
 }
 let undo,tt;
 function toast(t,f){undo=f;$('toast').firstChild.textContent=t;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,8000)}
@@ -425,7 +435,7 @@ $('b-add').onclick=()=>{
  if(keep())location.reload();else $('b-msg').textContent='Telefon ei luba siia salvestada.';
 };
 // Uuem versioon laaditakse ise; andmed on telefonis ja jäävad alles.
-const V='11';
+const V='12';
 const fresher=async()=>{try{
  const v=(await(await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
  if(/^\d+$/.test(v)&&+v>+V&&!location.search.includes('v='+v)&&!editing&&!$('b-text').value)location.replace('./?v='+v)}catch{}};
