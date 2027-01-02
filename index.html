@@ -264,7 +264,7 @@ function stepper(id,label,get,set,st){
 }
 const fold=(name,info)=>{const b=el('button','fold');b.append(el('b','',name),b.info=el('span','',info));return b};
 const heads={};
-for(const k of PLANS){
+for(const k of [...PLANS.filter(x=>x.id===TR),...MINE]){
  const h=el('h2'),b=heads[k.id]=fold(k.name,k.id===TR?'masinad ja tehnika':k.ex.length+' harjutust');b.style.background=k.color;b.id='plan-'+k.id;
  b.onclick=()=>{if(!ready)return;if(shown===k.id){box.open=!box.open;keep();paint()}else{box.open=true;box.cur.plan=k.id;save()}};
  h.append(b);$('plans').append(h);
@@ -468,7 +468,7 @@ $('b-add').onclick=()=>{
  if(keep())location.reload();else $('b-msg').textContent='Telefon ei luba siia salvestada.';
 };
 // Uuem versioon laaditakse ise; andmed on telefonis ja jäävad alles.
-const V='14';
+const V='15';
 const fresher=async()=>{try{
  const v=(await(await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
  if(/^\d+$/.test(v)&&+v>+V&&!location.search.includes('v='+v)&&!editing&&!$('b-text').value&&document.activeElement?.tagName!=='TEXTAREA')location.replace('./?v='+v)}catch{}};
