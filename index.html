@@ -395,7 +395,7 @@ for(const k of ['date','start','end'])$('w-'+k).onchange=e=>{if(!ready){clock();
 function rest(){
  const c=box.cur,done=PLAN.reduce((n,p)=>n+sets(p).filter(k=>c.d[p.id][k]).length,0),m=c.wm,live=!!(c.start||m.s||c.cd.length||anySet()),total=PLAN.reduce((n,p)=>n+sets(p).length,0);
  $('dock').classList.toggle('live',live);
- if(!live){$('count').textContent='Trenn ei käi';$('rest').textContent='Alusta cardiost';return}
+ if(!live){$('count').textContent='Valmis trenniks';$('rest').textContent='Alusta cardiost';return}
  const now=Date.now(),date=c.date||ymd(new Date()),exact=c.t0&&c.start===hm(new Date(c.t0))&&date===ymd(new Date(c.t0));
  const from=exact?c.t0:c.start?stamp(date,c.start):now,x=Math.floor((now-from)/1000);
  $('count').textContent=c.end?span(mins(c.start,c.end)):x>=0&&x<43200?Math.floor(x/3600)+':'+p2(Math.floor(x/60)%60)+':'+p2(x%60):'Trenn on lõpetamata';
@@ -435,7 +435,7 @@ $('b-add').onclick=()=>{
  if(keep())location.reload();else $('b-msg').textContent='Telefon ei luba siia salvestada.';
 };
 // Uuem versioon laaditakse ise; andmed on telefonis ja jäävad alles.
-const V='12';
+const V='13';
 const fresher=async()=>{try{
  const v=(await(await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
  if(/^\d+$/.test(v)&&+v>+V&&!location.search.includes('v='+v)&&!editing&&!$('b-text').value)location.replace('./?v='+v)}catch{}};
