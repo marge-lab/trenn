@@ -201,6 +201,11 @@ article .fold{background:#f0c9da}
 const KEY='trenn-v1';
 let old={};try{old=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
 const PLANS=Array.isArray(old.plans)?old.plans:[];
+// Parandus: masina samm on 12,5 / 15 / 17,5, mitte 13,5 / 16 / 18,5. Käib ühe korra.
+let fixed=false;
+for(const p of PLANS.flatMap(k=>k.ex))if(p.kg===13.5){
+ const f=o=>{if(o&&o.kg>=13.5&&(o.kg-13.5)%2.5===0)o.kg-=1};
+ f(p);f(old.cur?.w?.[p.id]);for(const x of old.pend||[])f(x.ex?.[p.id]);fixed=true}
 const ALL=PLANS.flatMap(k=>k.ex);let PLAN=[];
 const $=i=>document.getElementById(i);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
@@ -418,11 +423,12 @@ $('b-add').onclick=()=>{
  if(keep())location.reload();else $('b-msg').textContent='Telefon ei luba siia salvestada.';
 };
 // Uuem versioon laaditakse ise; andmed on telefonis ja jäävad alles.
-const V='9';
+const V='10';
 const fresher=async()=>{try{
  const v=(await(await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
  if(/^\d+$/.test(v)&&+v>+V&&!location.search.includes('v='+v)&&!editing&&!$('b-text').value)location.replace('./?v='+v)}catch{}};
 fresher();document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresher()});
+if(fixed)keep();
 note(PLANS.length?today():'Lisa kõigepealt oma kava');
 document.body.classList.toggle('empty',!PLANS.length);
 $('b-box').open=!PLANS.length;
